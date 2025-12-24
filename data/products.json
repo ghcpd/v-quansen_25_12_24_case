@@ -1,0 +1,5 @@
+[
+  {"id": "laptop-15", "name": "Laptop 15in", "price": 1200.00, "weight": 2.5},
+  {"id": "standing-desk", "name": "Standing Desk", "price": 450.00, "weight": 32.0},
+  {"id": "mouse-wireless", "name": "Wireless Mouse", "price": 25.00, "weight": 0.2}
+]
