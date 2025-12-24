@@ -56,18 +56,24 @@ RULES: List[Mapping[str, object]] = [
 
 
 def evaluate_promotions(subtotal: Decimal, items: Iterable[OrderItem]):
-    """Apply the first matching promotion.
+    """Apply the best matching promotion by evaluating all eligible rules.
 
-    BUG: Greedy early exit returns after the first eligible rule, so higher-value promotions
-    later in the list are skipped. The algorithm also treats rule order as priority rather
-    than computing the maximum discount.
+    Evaluates all rules and picks the one with the maximum discount.
     """
     current = money.to_decimal(subtotal)
     applied: List[str] = []
+    best_discount = Decimal("0.00")
+    best_rule_name = ""
+    
     for rule in RULES:
         if rule["predicate"](items, current):
-            discount = money.quantize_currency(rule["discount"](items, current))
-            current = money.quantize_currency(current - discount)
-            applied.append(rule["name"])
-            return current, applied
+            discount = money.quantize_currency(rule["discount"](items, subtotal))
+            if discount > best_discount:
+                best_discount = discount
+                best_rule_name = rule["name"]
+    
+    if best_discount > Decimal("0.00"):
+        current = money.quantize_currency(current - best_discount)
+        applied.append(best_rule_name)
+    
     return current, applied
