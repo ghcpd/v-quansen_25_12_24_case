@@ -64,10 +64,19 @@ def evaluate_promotions(subtotal: Decimal, items: Iterable[OrderItem]):
     """
     current = money.to_decimal(subtotal)
     applied: List[str] = []
+
+    # Evaluate all eligible rules and choose the one that yields the maximum discount.
+    best_discount = Decimal("0.00")
+    best_rule: str | None = None
     for rule in RULES:
         if rule["predicate"](items, current):
             discount = money.quantize_currency(rule["discount"](items, current))
-            current = money.quantize_currency(current - discount)
-            applied.append(rule["name"])
-            return current, applied
+            if discount > best_discount:
+                best_discount = discount
+                best_rule = rule["name"]
+
+    if best_discount > Decimal("0.00") and best_rule is not None:
+        current = money.quantize_currency(current - best_discount)
+        applied.append(best_rule)
+
     return current, applied

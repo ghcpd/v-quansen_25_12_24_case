@@ -1,0 +1,54 @@
+You are given a small Python checkout pipeline repo with intentional functional defects. Your job is to fix the implementation so that all tests pass, without changing the intended behavior described by the tests.
+
+**Repo context**
+- Source code is under src.
+- Tests are under tests.
+- Known defects are summarized in KNOWN_ISSUE.md.
+- Run tests using `python -m pytest -q` (not `pytest`).
+
+**What currently fails (expected vs actual symptoms)**
+Running `python -m pytest -q` currently reports 5 failing tests:
+- `tests/test_invoice.py::test_discount_applied_before_tax`
+  - Expected discount applied before tax; current total is too high (tax applied too early).
+- `tests/test_invoice.py::test_express_shipping_adds_surcharge`
+  - Expected express shipping to add a surcharge; current total ignores express fees.
+- `tests/test_order_processor.py::test_tax_should_use_discounted_subtotal`
+  - Expected tax computed on discounted subtotal; current total is inflated.
+- `tests/test_order_processor.py::test_oversize_shipping_surcharge_missing`
+  - Expected oversize surcharge when heaviest item exceeds threshold; current total is too low.
+- `tests/test_order_processor.py::test_promotions_should_choose_best_combo`
+  - Expected best promotion selection; current total is too high due to greedy/incorrect promo choice.
+
+**Task**
+1. Fix the bugs in the order/invoice pipeline so that **all tests pass**.
+2. Keep changes **minimal and targeted**: fix root causes, don’t refactor unrelated code.
+3. Do not add new runtime dependencies.
+4. Preserve existing public function signatures unless you can justify a backward-compatible change (prefer not to change signatures).
+5. Update documentation with the essential “what was wrong + how it was fixed” steps.
+
+**Acceptance criteria**
+- `python -m pytest -q` exits with code 0 (all tests passing).
+- No new regressions or logic errors introduced outside the failing behaviors.
+- Calculations remain consistent with the tests’ expectations (Decimal money handling, rounding/quantization, etc.).
+
+**Deliverables**
+- Code changes in the relevant modules under src (likely including invoice_service.py, order_processor.py, promotions.py, and any directly related helpers).
+- Documentation update:
+  - Either update README.md OR add a short new markdown file (e.g., FIXES.md) explaining:
+    - the root cause(s),
+    - the fix(es),
+    - how to run tests on Windows.
+- In your final response, include:
+  - the exact command you ran (`python -m pytest -q`),
+  - the final test output summary,
+  - a short “reviewer summary” listing what you changed and why,
+  - a list of files modified.
+
+**Constraints / guardrails**
+- Do not modify test assertions or expected values.
+- Avoid “TODO” placeholders; the implementation must be complete.
+- Keep behavior deterministic; don’t add randomization or time-dependent logic.
+- Prefer clear error-free code over cleverness; add only necessary logging/messages (if any).
+
+
+Diagnose the root causes, implement fixes, rerun tests, and provide the deliverables above.
