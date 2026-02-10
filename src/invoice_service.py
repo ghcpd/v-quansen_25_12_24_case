@@ -15,17 +15,19 @@ def calculate_total(
     shipping_option: str = "standard",
     formatted: bool = False,
 ) -> Decimal | str:
-    # BUG 1: Tax is applied before discounts, so fixed-amount discounts reduce taxed totals instead of taxable totals.
-    taxed = pricing.apply_tax(subtotal, tax_rate_percent)
-    discounted = pricing.apply_discounts(taxed, discounts)
+    # Apply discounts first so tax is computed on the discounted (taxable) amount.
+    discounted = pricing.apply_discounts(subtotal, discounts)
+    taxed = pricing.apply_tax(discounted, tax_rate_percent)
 
-    # BUG 2: Express shipping never applies its surcharge (missing feature path).
+    # Apply shipping surcharges where applicable (express must add surcharge).
     shipping_option_lower = shipping_option.lower()
     if shipping_option_lower == "pickup":
-        total = discounted
+        total = taxed
     elif shipping_option_lower == "standard":
-        total = pricing.apply_shipping_surcharge(discounted, "standard")  # returns unchanged
+        total = pricing.apply_shipping_surcharge(taxed, "standard")
     else:
-        total = discounted  # express (and others) bypass surcharge entirely
+        # forward the actual option (e.g. 'express') to the pricing helper which
+        # knows about the express surcharge.
+        total = pricing.apply_shipping_surcharge(taxed, shipping_option_lower)
 
     return formatter.to_currency(total) if formatted else total
