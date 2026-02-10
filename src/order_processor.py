@@ -46,11 +46,11 @@ def calculate_order_total(
 
     discounted_total, _ = discounts.apply_coupon(promo_base, coupon_code)
 
-    # BUG 1: Tax is calculated on the pre-discount subtotal instead of the discounted total.
-    tax = taxes.calculate_tax(subtotal, region)
+    # Tax must be calculated on the discounted subtotal (discounts reduce taxable amount).
+    tax = taxes.calculate_tax(discounted_total, region)
 
-    # BUG 2: Oversize surcharge is missed because max_item_weight is never forwarded.
-    shipping_cost = shipping.calculate_shipping(total_weight, destination_zip, speed)
+    # Forward max_item_weight so oversize surcharge can be applied by shipping.calculate_shipping.
+    shipping_cost = shipping.calculate_shipping(total_weight, destination_zip, speed, max_item_weight)
 
     total = money.quantize_currency(discounted_total + tax + shipping_cost)
     return formatter.to_currency(total) if formatted else total

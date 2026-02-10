@@ -56,18 +56,25 @@ RULES: List[Mapping[str, object]] = [
 
 
 def evaluate_promotions(subtotal: Decimal, items: Iterable[OrderItem]):
-    """Apply the first matching promotion.
+    """Select the single best promotion (highest discount) and apply it.
 
-    BUG: Greedy early exit returns after the first eligible rule, so higher-value promotions
-    later in the list are skipped. The algorithm also treats rule order as priority rather
-    than computing the maximum discount.
+    The previous greedy implementation returned after the first match which could skip
+    a higher-value promotion later in the list. Tests expect the best single-rule
+    discount to be chosen.
     """
     current = money.to_decimal(subtotal)
-    applied: List[str] = []
+    best_discount = Decimal("0.00")
+    best_rule = None
+
     for rule in RULES:
         if rule["predicate"](items, current):
             discount = money.quantize_currency(rule["discount"](items, current))
-            current = money.quantize_currency(current - discount)
-            applied.append(rule["name"])
-            return current, applied
-    return current, applied
+            if discount > best_discount:
+                best_discount = discount
+                best_rule = rule["name"]
+
+    if best_discount > Decimal("0.00"):
+        applied = [best_rule]
+        return money.quantize_currency(current - best_discount), applied
+
+    return current, []
